@@ -1,0 +1,25 @@
+{
+  "name": "web-pets-back",
+  "version": "1.0.0",
+  "description": "back-end web-pets extensao",
+  "homepage": "https://github.com/marques2473/web-pets-back#readme",
+  "bugs": {
+    "url": "https://github.com/marques2473/web-pets-back/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marques2473/web-pets-back.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "nodemon": "^3.1.14"
+  }
+}
