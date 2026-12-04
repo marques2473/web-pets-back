@@ -19,6 +19,7 @@ const login = async (req, res) => {
       message: "Login realizado com sucesso",
       token: data.session.access_token, // OBS: tokens expiram
       user: data.user,
+      code: data.code,
     });
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -44,7 +45,24 @@ const register = async (req, res) => {
   }
 };
 
+// EXPERIMENTAL
+const getToken = async (req, res) => {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+
+    if (error) return res.status(401).json({ error: error.message });
+
+    return res.json({
+      token: data.session.access_token,
+      user: data.user,
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
 module.exports = {
   login,
   register,
+  getToken,
 };
