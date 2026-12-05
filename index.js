@@ -12,7 +12,7 @@ app.use(cors()) // cors é necessário pra quando o servidor local e o App (fron
 app.use(testRouter)
 app.use("/auth", authRouter)
 
-const porta = process.env.porta || 3000;
+const porta = process.env.PORTA || 3000;
 
 app.listen(porta, () => {
   console.log("servidor funcionando...");
