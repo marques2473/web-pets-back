@@ -1,27 +1,35 @@
-const { supabase } = require("./config/database");
+const { createClient } = require("@supabase/supabase-js");
+const WebSocket = require("ws");
+const { randomUUID } = require("node:crypto");
+require("dotenv").config();
 
 const BUCKET = "pets-fotos";
 
-// Lista predefinida de espécies (usada no formulário e nos cards).
-// "outro" libera um campo de texto no formulário.
-const especies = [
-  { valor: "cachorro", rotulo: "Cachorro" },
-  { valor: "gato", rotulo: "Gato" },
-  { valor: "outro", rotulo: "Outro" },
-];
-
-function urlDaFoto(caminho) {
-  return supabase.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
+// Cria um cliente NOVO do Supabase a cada uso.
+// Com token => age como aquele usuário (as regras de segurança RLS do banco valem).
+// Sem token => leitura pública.
+// Não usamos o cliente compartilhado de config/database.js aqui porque o login
+// (authControl) deixa a sessão do último usuário guardada nele.
+function cliente(token) {
+  return createClient(process.env.DATABASE_URL, process.env.API_KEY, {
+    global: token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+    auth: { persistSession: false, autoRefreshToken: false },
+    realtime: { transport: WebSocket },
+  });
 }
 
-//cria os posts e envia as fotos para o Supabase
-async function criarPost({ dados, fotos }) {
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth?.user;
-  if (!user)
-    throw new Error("Você precisa estar logado para cadastrar um pet.");
+function urlDaFoto(db, caminho) {
+  return db.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
+}
 
-  const { data: post, error } = await supabase
+// Cria o post e envia as fotos.
+//  - user:  usuário já validado pelo authMiddleware (req.user)
+//  - token: o mesmo token, para o Supabase saber quem está agindo
+//  - fotos: arquivos vindos do multer (buffer + mimetype)
+async function criarPost({ dados, fotos, user, token }) {
+  const db = cliente(token);
+
+  const { data: post, error } = await db
     .from("posts")
     .insert({
       user_id: user.id,
@@ -42,31 +50,27 @@ async function criarPost({ dados, fotos }) {
   const enviados = [];
   try {
     for (const [ordem, arquivo] of fotos.entries()) {
-      const extensao = arquivo.name.split(".").pop().toLowerCase();
-      const caminho = `${user.id}/${post.id}/${crypto.randomUUID()}.${extensao}`;
+      const extensao = arquivo.originalname.split(".").pop().toLowerCase();
+      const caminho = `${user.id}/${post.id}/${randomUUID()}.${extensao}`;
 
-      const { error: erroUpload } = await supabase.storage
+      const { error: erroUpload } = await db.storage
         .from(BUCKET)
-        .upload(caminho, arquivo);
+        .upload(caminho, arquivo.buffer, { contentType: arquivo.mimetype });
       if (erroUpload) throw erroUpload;
 
       enviados.push({ post_id: post.id, caminho, ordem });
     }
 
     if (enviados.length > 0) {
-      const { error: erroFotos } = await supabase
-        .from("post_fotos")
-        .insert(enviados);
+      const { error: erroFotos } = await db.from("post_fotos").insert(enviados);
       if (erroFotos) throw erroFotos;
     }
   } catch (erro) {
-    // desfaz: apaga os arquivos já enviados e o post
+    // desfaz: apaga os arquivos já enviados e o post (as fotos saem em cascata)
     if (enviados.length > 0) {
-      await supabase.storage
-        .from(BUCKET)
-        .remove(enviados.map((f) => f.caminho));
+      await db.storage.from(BUCKET).remove(enviados.map((f) => f.caminho));
     }
-    await supabase.from("posts").delete().eq("id", post.id);
+    await db.from("posts").delete().eq("id", post.id);
     throw erro;
   }
 
@@ -74,10 +78,12 @@ async function criarPost({ dados, fotos }) {
 }
 
 // Lista posts, do mais novo para o mais antigo.
-// temDono: true | false => filtro "Com dono" / "Sem dono" do header
-// userId: uid => só os posts de uma pessoa (perfil)
+//  - temDono: true | false => filtro "Com dono" / "Sem dono" do header (issue #4)
+//  - userId:  uid          => só os posts de uma pessoa (perfil)
 async function listarPosts({ temDono, userId } = {}) {
-  let consulta = supabase
+  const db = cliente();
+
+  let consulta = db
     .from("posts")
     .select("*, post_fotos(id, caminho, ordem)")
     .order("created_at", { ascending: false });
@@ -92,11 +98,8 @@ async function listarPosts({ temDono, userId } = {}) {
     ...post,
     fotos: [...post_fotos]
       .sort((a, b) => a.ordem - b.ordem)
-      .map((f) => ({ id: f.id, url: urlDaFoto(f.caminho) })),
+      .map((f) => ({ id: f.id, url: urlDaFoto(db, f.caminho) })),
   }));
 }
 
-module.exports = { 
-  especies, 
-  criarPost, 
-  listarPosts };
+module.exports = { criarPost, listarPosts };
