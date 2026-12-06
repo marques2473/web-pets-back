@@ -96,4 +96,7 @@ async function listarPosts({ temDono, userId } = {}) {
   }));
 }
 
-module.exports = { especies, criarPost, listarPosts };
+module.exports = { 
+  especies, 
+  criarPost, 
+  listarPosts };

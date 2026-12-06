@@ -3,7 +3,6 @@ const cors = require("cors");
 require("dotenv").config();
 
 const authRouter = require("./src/rotas/authRoutes");
-
 const perfilRouter = require("./src/rotas/perfilRoutes");
 
 const app = express();
@@ -12,11 +11,10 @@ app.use(cors()); // cors é necessário pra quando o servidor local e o App (fro
 app.use(express.json()); // "equipa" json pro express usar
 app.use(express.urlencoded());
 app.use("/auth", authRouter);
-app.use("/api/perfil",perfilRouter);
+app.use("/perfil", perfilRouter);
 
 const porta = process.env.PORTA || 3000;
 
 app.listen(porta, () => {
    console.log("servidor funcionando...");
 });
- 

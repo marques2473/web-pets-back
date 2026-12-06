@@ -28,12 +28,19 @@ const login = async (req, res) => {
 
 // Registrar e obter o token
 const register = async (req, res) => {
-   const { email, password } = req.body;
+   const { username, email, password } = req.body;
 
    try {
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await supabase.auth.signUp({
+         email,
+         password,
+         options: { data: { username } },
+      });
 
-      if (error) return res.status(401).json({ error: error.message });
+      if (error) {
+         console.log("401 - " + { error: error.message });
+         return res.status(401).json({ error: error.message });
+      }
 
       return res.json({
          message: "Registro realizado com sucesso",

@@ -4,11 +4,11 @@ const perfilFake = {
     email: "Asa.preta@email.com"
 };
 
-exports.getPerfil = (req, res) => {
+const getPerfil = (req, res) => {
     res.status(200).json(perfilFake);
 }
 
-exports.updatePerfil = (req, res) => {
+const updatePerfil = (req, res) => {
     const { nome, email } = req.body;
     if(nome) perfilFake.nome = nome;
     if(email) perfilFake.email = email;
@@ -16,4 +16,9 @@ exports.updatePerfil = (req, res) => {
         message: "Perfil atualizado com sucesso",
         dados: perfilFake   
     });
+}
+
+module.exports = {
+    getPerfil,
+    updatePerfil,
 }
