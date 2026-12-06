@@ -3,6 +3,7 @@ const cors = require("cors");
 require("dotenv").config();
 
 const authRouter = require("./src/rotas/authRoutes");
+const petsRouter = require("./src/rotas/petsRoutes");
 
 const app = express();
 // não tirar o cors por favor
@@ -10,6 +11,7 @@ app.use(cors()); // cors é necessário pra quando o servidor local e o App (fro
 app.use(express.json()); // "equipa" json pro express usar
 app.use(express.urlencoded());
 app.use("/auth", authRouter);
+app.use("/pets", petsRouter);
 
 const porta = process.env.PORTA || 3000;
 
