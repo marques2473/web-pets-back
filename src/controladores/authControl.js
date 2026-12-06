@@ -5,21 +5,37 @@ const login = async (req, res) => {
    const { email, password } = req.body;
 
    try {
-      // faz uma chamada na API do supabase com campos "email" e "password"
+      let emailParaUsar = email;
+
+      //se não tiver @ é username, daí procura o usuario com aquele username
+      if (!email.includes("@")) {
+         const { data: resolvedEmail, error: lookupError } = await supabase.rpc(
+            "get_email_by_username",
+            { p_username: email },
+         );
+
+         if (lookupError)
+            return res.status(500).json({ error: lookupError.message });
+
+         if (!resolvedEmail)
+            return res.status(404).json({
+               error: "Erro: sem usuário com esse username",
+            });
+
+         emailParaUsar = resolvedEmail;
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
-         email,
+         email: emailParaUsar,
          password,
       });
 
       if (error) return res.status(401).json({ error: error.message });
 
-      // retorna um json com uma "mensagem", o token da seção (retornado do Supabase), e o usuário (tbm retornado do Supabase)
       return res.json({
-         // retorna ('res') tanto uma "message", um "token" que vem do objeto supabase.auth.signInWithPassword, e um "user", que veio do mesmo objeto.
          message: "Login realizado com sucesso",
-         token: data.session.access_token, // OBS: tokens expiram
+         token: data.session?.access_token ?? null,
          user: data.user,
-         code: data.code,
       });
    } catch (error) {
       return res.status(500).json({ error: error.message });
