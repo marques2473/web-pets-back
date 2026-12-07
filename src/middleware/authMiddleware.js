@@ -35,6 +35,7 @@ const authMiddleware = async (req, res, next) => {
       // coloca o usuário logado no req.user
       // pra anexar ele na requisição
       req.user = user;
+      req.token = token;
       // next() é usado em middleware (middleware significa q vai tá no meio, ou seja, vai aparecer após algo, e antes de algo, e justamente pra ir pro próximo precisa retornar o próximo, "next()")
       return next();
    } catch (err) {

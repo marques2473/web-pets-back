@@ -1,4 +1,13 @@
 const supabase = require("../config/database");
+const { createClient } = require("@supabase/supabase-js");
+
+// usa pra pegar o token JWT pra autenticar cada request
+function userClient(token) {
+   return createClient(process.env.DATABASE_URL, process.env.API_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+   });
+}
 
 function toCard(post) {
    const { post_fotos, ...resto } = post;
@@ -6,7 +15,7 @@ function toCard(post) {
       .sort((a, b) => a.ordem - b.ordem)
       .map((f) => ({
          id: f.id,
-         url: supabase.storage.from("posts").getPublicUrl(f.caminho).data
+         url: supabase.storage.from("pets-fotos").getPublicUrl(f.caminho).data
             .publicUrl,
       }));
    return { ...resto, fotos };
@@ -56,11 +65,14 @@ const criarPet = async (req, res) => {
       const userId = req.user?.id;
       if (!userId) return res.status(401).json({ error: "Não autenticado" });
 
+      const storage = userClient(req.token).storage;
+
       const caminhos = [];
       for (const foto of req.files ?? []) {
-         const caminho = `pets/${userId}/${Date.now()}-${foto.originalname}`;
-         const { error: uploadError } = await supabase.storage
-            .from("posts")
+         // precisa ser userId pra satisfazer a policy
+         const caminho = `${userId}/${Date.now()}-${foto.originalname}`;
+         const { error: uploadError } = await storage
+            .from("pets-fotos")
             .upload(caminho, foto.buffer, { contentType: foto.mimetype });
          if (uploadError)
             return res.status(500).json({ error: uploadError.message });
